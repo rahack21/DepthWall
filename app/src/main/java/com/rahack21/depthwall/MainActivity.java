@@ -297,6 +297,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         HorizontalScrollView fonts = new HorizontalScrollView(this);
         fonts.setHorizontalScrollBarEnabled(false);
         fontRow = new LinearLayout(this);
+        fontRow.setBaselineAligned(false);
         fonts.addView(fontRow);
         clockGroup.addView(fonts, wide(8));
         fillFonts();

@@ -17,7 +17,7 @@ tap() { # taps the first element whose text matches
 import re, sys
 import xml.etree.ElementTree as E
 for n in E.parse('shots/ui.xml').iter('node'):
-    if re.fullmatch(sys.argv[1], n.get('text') or n.get('content-desc') or '', re.I):
+    if any(re.fullmatch(sys.argv[1], n.get(k) or '', re.I) for k in ('text', 'content-desc')):
         a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
         print((a + c) // 2, (b + d) // 2)
         break
@@ -39,6 +39,8 @@ panel_up() { adb shell input swipe 540 1700 540 "$1" 900; sleep 1.5; }
 panel_up 1380; tap 'Clock on wallpaper'; sleep 2; shot 2a-clock
 panel_up 1380; tap 'Righteous'; sleep 2; shot 2b-font
 adb shell input swipe 540 480 540 950 900; sleep 2; shot 2c-moved
+panel_up 1250; panel_up 1500; shot 2d-sliders
+adb shell input swipe 540 850 540 900 100 # a short drag must keep the size
 adb shell run-as $P cat shared_prefs/depthwall.xml | tee shots/prefs.xml
 tap 'Set as wallpaper'; sleep 6; shot 3-system-preview
 tap 'Set wallpaper'; sleep 3; shot 4-choice
