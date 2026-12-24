@@ -41,6 +41,16 @@ adb shell input keyevent HOME; sleep 5; shot 5-home
 adb emu sensor set acceleration 3.5:9.0:1 ; sleep 1; shot 6-home-tilted
 adb shell dumpsys wallpaper | grep -m3 -i depthwall | tee shots/wallpaper.txt
 
+pip install -q --break-system-packages pillow
+python3 - <<'PY'
+import glob,base64,io
+from PIL import Image
+o=[Image.open(f).convert('RGB').resize((400,890)) for f in sorted(glob.glob('shots/*.png'))]
+w=Image.new('RGB',(400*len(o),890))
+for i,x in enumerate(o): w.paste(x,(400*i,0))
+b=io.BytesIO();w.save(b,'JPEG',quality=80);t=base64.b64encode(b.getvalue()).decode()
+for i in range(0,len(t),3000): print('IMG:'+t[i:i+3000])
+PY
 # With the phone still, the frame loop must stop.
 sleep 12
 adb logcat -d > shots/logcat.txt
