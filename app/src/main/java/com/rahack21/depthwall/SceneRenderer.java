@@ -101,7 +101,9 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             height = h;
             hintFrameRate();
             clockText = null;
+            debug("Surface " + w + "x" + h);
             draw();
+            debug("First draw done");
             wake();
         });
     }
@@ -125,6 +127,7 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             boolean unlocked = v && locked && !keyguard;
             visible = v;
             locked = keyguard;
+            debug("Visible " + v + ", locked " + keyguard);
             updateSensor();
             if (!v) {
                 stop();
@@ -212,6 +215,11 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             dropContext();
         });
         thread.quitSafely();
+    }
+
+    /** Off unless switched on with: adb shell setprop log.tag.DepthWall DEBUG */
+    private void debug(String s) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, Integer.toHexString(hashCode()) + " " + s);
     }
 
     private void runAndWait(Runnable r) {
@@ -363,8 +371,7 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
         draw();
         frames++;
         if (still) {
-            // adb shell setprop log.tag.DepthWall DEBUG
-            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "Idle after " + frames + " frames");
+            debug("Idle after " + frames + " frames");
             frames = 0;
             looping = false;
         }
@@ -430,16 +437,18 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
         String time = f.format(now);
         String date = new java.text.SimpleDateFormat(
                 DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()).format(now);
-        String text = time + "\n" + date + "\n" + prefs.font;
+        String dateFont = prefs.dateFont.equals(Prefs.SAME_FONT) ? prefs.font : prefs.dateFont;
+        int dateColor = prefs.dateColor == Prefs.SAME_COLOR ? prefs.color : prefs.dateColor;
+        String text = time + "\n" + date + "\n" + prefs.font + "\n" + dateFont + "\n" + prefs.color + "\n" + dateColor;
         if (text.equals(clockText)) return;
         clockText = text;
         Bitmap b = Bitmap.createBitmap(1536, 768, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
         c.scale(1.5f, 1.5f); // laid out on a 1024 x 512 grid
         Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
-        p.setColor(0xFFFFFFFF);
+        p.setColor(dateColor);
         p.setTextAlign(Paint.Align.CENTER);
-        p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
+        p.setTypeface(ClockFonts.load(context, dateFont, "sans-serif"));
         p.setTextSize(50f);
         float wide = p.measureText(date);
         if (wide > 960f) p.setTextSize(50f * 960f / wide);
@@ -447,6 +456,7 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
 
         // Fonts differ a lot in width and height, so fit the digits to the same box. Measuring
         // eights instead of the real time stops the size from jumping every minute.
+        p.setColor(prefs.color);
         p.setTypeface(ClockFonts.load(context, prefs.font));
         p.setTextSize(300f);
         String widest = time.replaceAll("\\p{Nd}", "8");

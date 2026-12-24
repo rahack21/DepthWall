@@ -29,7 +29,6 @@
     <string name="unsupported">This phone does not support live wallpapers.</string>
     <string name="clock">Clock on wallpaper</string>
     <string name="clock_hint">Drag the clock in the picture to move it, pinch to resize it.</string>
-    <string name="font">Clock font</string>
     <string name="font_add">+ Add font</string>
     <string name="font_system">Default</string>
     <string name="font_remove">Remove the font %1$s?</string>
@@ -41,4 +40,26 @@
     <string name="clock_y">Up or down</string>
     <string name="behind">Behind the subject</string>
     <string name="behind_note">Turn off if the subject hides the clock</string>
+    <string name="font">Time font</string>
+    <string name="color">Time colour</string>
+    <string name="date_font">Date font</string>
+    <string name="date_color">Date colour</string>
+    <string name="same">Same as time</string>
+    <string name="custom">Custom</string>
+    <string name="hue">Colour</string>
+    <string name="saturation">Strength</string>
+    <string name="brightness">Brightness</string>
+    <string name="use_color">Use colour</string>
+    <string-array name="colors">
+        <item>White</item>
+        <item>Cream</item>
+        <item>Yellow</item>
+        <item>Orange</item>
+        <item>Coral</item>
+        <item>Pink</item>
+        <item>Lavender</item>
+        <item>Sky blue</item>
+        <item>Mint</item>
+        <item>Black</item>
+    </string-array>
 </resources>

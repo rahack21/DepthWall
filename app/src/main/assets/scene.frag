@@ -51,8 +51,9 @@ void main() {
     if (uClockZ.y > 0.0) {
         vec2 q = (vScr + os * (uClockZ.x - uFocus) - uClockRect.xy) * uClockRect.zw;
         if (q.x > 0.0 && q.x < 1.0 && q.y > 0.0 && q.y < 1.0) {
-            float a = texture2D(uClock, q).a * uClockZ.y;
-            col = mix(col, vec3(1.0), a * smoothstep(-0.03, 0.03, uClockZ.x - hit));
+            // Android bitmaps are premultiplied, so the colour already includes its alpha.
+            vec4 c = texture2D(uClock, q) * uClockZ.y * smoothstep(-0.03, 0.03, uClockZ.x - hit);
+            col = col * (1.0 - c.a) + c.rgb;
         }
     }
     gl_FragColor = vec4(col, 1.0);
