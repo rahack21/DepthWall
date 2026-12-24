@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DepthWall</string>
+    <string name="about">Turns any photo into a 3D wallpaper that moves as you tilt your phone.</string>
+    <string name="preview">3D preview. Tap to show or hide the controls.</string>
+    <string name="hint">Tilt your phone or drag the picture. Tap it to hide this panel.</string>
+    <string name="depth">3D depth</string>
+    <string name="response">Tilt response</string>
+    <string name="smooth">Smoothness</string>
+    <string name="position">Photo position (wide photos)</string>
+    <string name="clock">Clock behind subject</string>
+    <string name="clock_note">Shown on the home screen only</string>
+    <string name="swipe">Move on home screen swipe</string>
+    <string name="swipe_note">Needs a launcher that reports pages</string>
+    <string name="saver">Battery saver</string>
+    <string name="saver_note">30 fps and a lighter motion sensor</string>
+    <string name="sway">Automatic movement</string>
+    <string name="sway_note">Moves all the time, so it uses more battery</string>
+    <string name="fps">Frame rate limit</string>
+    <string name="fps_value">%1$d fps</string>
+    <string name="pick">Choose photo</string>
+    <string name="apply">Set as wallpaper</string>
+    <string name="applied">Wallpaper is on</string>
+    <string name="already">Already your wallpaper. Changes here apply straight away.</string>
+    <string name="finding">Finding depth in your photo…</string>
+    <string name="starting">Getting ready…</string>
+    <string name="wait">Still working on the last photo.</string>
+    <string name="failed">This photo could not be converted. Try another one.</string>
+    <string name="no_picker">No app found to choose photos.</string>
+    <string name="unsupported">This phone does not support live wallpapers.</string>
+</resources>

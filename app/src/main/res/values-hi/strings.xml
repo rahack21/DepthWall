@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DepthWall</string>
+    <string name="about">किसी भी फ़ोटो को 3D वॉलपेपर बनाएं, जो फ़ोन झुकाने पर हिलता है।</string>
+    <string name="preview">3D प्रीव्यू। कंट्रोल दिखाने या छिपाने के लिए टैप करें।</string>
+    <string name="hint">फ़ोन झुकाएं या फ़ोटो को खींचें। पैनल छिपाने के लिए फ़ोटो पर टैप करें।</string>
+    <string name="depth">3D गहराई</string>
+    <string name="response">झुकाव का असर</string>
+    <string name="smooth">स्मूदनेस</string>
+    <string name="position">फ़ोटो की जगह (चौड़ी फ़ोटो)</string>
+    <string name="clock">सब्जेक्ट के पीछे घड़ी</string>
+    <string name="clock_note">सिर्फ़ होम स्क्रीन पर दिखती है</string>
+    <string name="swipe">होम स्क्रीन स्वाइप पर हिलाएं</string>
+    <string name="swipe_note">लॉन्चर का सपोर्ट ज़रूरी है</string>
+    <string name="saver">बैटरी सेवर</string>
+    <string name="saver_note">30 fps और हल्का मोशन सेंसर</string>
+    <string name="sway">अपने आप हिलना</string>
+    <string name="sway_note">लगातार चलता है, इसलिए बैटरी ज़्यादा लगती है</string>
+    <string name="fps">फ़्रेम रेट की सीमा</string>
+    <string name="fps_value">%1$d fps</string>
+    <string name="pick">फ़ोटो चुनें</string>
+    <string name="apply">वॉलपेपर लगाएं</string>
+    <string name="applied">वॉलपेपर चालू है</string>
+    <string name="already">वॉलपेपर पहले से लगा है। यहां के बदलाव तुरंत दिखेंगे।</string>
+    <string name="finding">फ़ोटो की गहराई पता की जा रही है…</string>
+    <string name="starting">तैयार हो रहा है…</string>
+    <string name="wait">पिछली फ़ोटो पर काम चल रहा है।</string>
+    <string name="failed">यह फ़ोटो नहीं बदल पाई। दूसरी फ़ोटो आज़माएं।</string>
+    <string name="no_picker">फ़ोटो चुनने वाला ऐप नहीं मिला।</string>
+    <string name="unsupported">इस फ़ोन में लाइव वॉलपेपर का सपोर्ट नहीं है।</string>
+</resources>

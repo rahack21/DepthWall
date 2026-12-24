@@ -1,0 +1,56 @@
+plugins { id 'com.android.application' }
+
+def env = System.getenv()
+def ownKey = env.KEYSTORE_FILE as boolean
+
+android {
+    namespace 'com.rahack21.depthwall'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'com.rahack21.depthwall'
+        minSdk 28
+        targetSdk 35
+        versionCode((env.GITHUB_RUN_NUMBER ?: '1') as int)
+        versionName '1.0'
+        testInstrumentationRunner 'androidx.test.runner.AndroidJUnitRunner'
+        ndk {
+            abiFilters 'arm64-v8a', 'armeabi-v7a'
+            // Only for running on an emulator: gradlew ... -Pemulator
+            if (project.hasProperty('emulator')) abiFilters 'x86_64'
+        }
+    }
+
+    signingConfigs {
+        release {
+            // Uses your own key when the secrets are set, else the shared test key in this repo.
+            storeFile file(ownKey ? env.KEYSTORE_FILE : 'test.keystore')
+            storePassword ownKey ? env.KEYSTORE_PASSWORD : 'android'
+            keyAlias ownKey ? env.KEY_ALIAS : 'test'
+            keyPassword ownKey ? env.KEY_PASSWORD : 'android'
+        }
+    }
+
+    buildTypes {
+        debug { signingConfig signingConfigs.release }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.release
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    // Kept uncompressed so the model can be memory-mapped straight from the APK.
+    androidResources { noCompress 'onnx' }
+    packaging { jniLibs { useLegacyPackaging true } }
+}
+
+dependencies {
+    implementation 'com.microsoft.onnxruntime:onnxruntime-android:1.22.0'
+    androidTestImplementation 'androidx.test:runner:1.6.2'
+    androidTestImplementation 'androidx.test.ext:junit:1.2.1'
+}
