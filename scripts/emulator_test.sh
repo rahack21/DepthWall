@@ -81,5 +81,8 @@ grep -q 'clock_font">asset:Righteous' shots/prefs.xml || { echo "Font was not sa
 grep -q 'clock_color' shots/prefs.xml || { echo "Colour was not saved"; exit 1; }
 grep -q 'date_font' shots/prefs.xml || { echo "Date font was not saved"; exit 1; }
 grep -q 'clock_y' shots/prefs.xml || { echo "Clock did not move"; exit 1; }
+# The wallpaper must really be on screen. An empty one compresses to almost nothing.
+size=$(stat -c %s shots/7-home-later.png); echo "home screenshot: $size bytes"
+[ "$size" -gt 400000 ] || { echo "Home screen is blank"; exit 1; }
 grep -qi depthwall shots/wallpaper.txt || { echo "Wallpaper was not set"; exit 1; }
 grep -q "Idle after" shots/logcat.txt || { echo "Renderer never went idle"; exit 1; }

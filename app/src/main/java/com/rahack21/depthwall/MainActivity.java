@@ -348,6 +348,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
                 t.setSpan(new android.text.style.AbsoluteSizeSpan(22, true), 0, n, 0);
                 t.setSpan(new android.text.style.TypefaceSpan("sans-serif"), n, t.length(), 0);
                 t.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), n, t.length(), 0);
+                // Same line heights for every font: some have very tall metrics.
+                t.setSpan((android.text.style.LineHeightSpan) (all, from, to, top, height, fm) -> {
+                    boolean first = from < n;
+                    fm.ascent = fm.top = -dp(first ? 23 : 13);
+                    fm.descent = fm.bottom = dp(first ? 8 : 4);
+                }, 0, t.length(), 0);
                 b.setTypeface(ClockFonts.load(this, id));
                 b.setText(t);
                 b.setMaxLines(2);
