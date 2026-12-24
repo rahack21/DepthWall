@@ -4,6 +4,7 @@ import android.content.Context;
 import android.graphics.Bitmap;
 import android.graphics.Canvas;
 import android.graphics.Paint;
+import android.graphics.Rect;
 import android.graphics.Typeface;
 import android.hardware.Sensor;
 import android.hardware.SensorEvent;
@@ -48,7 +49,6 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
     private static final float FOCUS = 0.35f;
     /** Device rotation, in radians, that gives most of the effect at normal response. */
     private static final float FULL_TILT = 0.32f;
-    private static final float CLOCK_W = 0.84f, CLOCK_TOP = 0.13f;
 
     private final Context context;
     private final HandlerThread thread = new HandlerThread("depth-render", Process.THREAD_PRIORITY_DISPLAY);
@@ -145,14 +145,26 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
 
     void settingsChanged() {
         handler.post(() -> {
+            Prefs old = prefs;
             prefs = Prefs.read(context);
             pan.target = prefs.pan / 1000f;
-            clockText = null;
-            hintFrameRate();
-            stopListening();
-            updateSensor();
+            if (old.fps != prefs.fps || old.saver != prefs.saver || old.sway != prefs.sway) {
+                hintFrameRate();
+                stopListening();
+                updateSensor();
+            }
+            if (old.sway && !prefs.sway) tiltX = tiltY = 0f;
             retarget();
-            draw();
+            wake(); // when hidden, the change is drawn the next time it is shown
+        });
+    }
+
+    /** Moves the clock while a finger is down. The caller saves the result afterwards. */
+    void setClock(int x, int y, int size) {
+        handler.post(() -> {
+            prefs.clockX = x;
+            prefs.clockY = y;
+            prefs.clockSize = size;
             wake();
         });
     }
@@ -403,10 +415,10 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
         boolean clock = prefs.clock && !locked;
         if (clock) {
             updateClock();
-            float h = CLOCK_W * 0.5f * screen;
-            GLES20.glUniform4f(uClockRect, (1f - CLOCK_W) / 2f, CLOCK_TOP, 1f / CLOCK_W, 1f / h);
+            ClockLayout at = new ClockLayout(prefs.clockX, prefs.clockY, prefs.clockSize, screen);
+            GLES20.glUniform4f(uClockRect, at.left, at.top, 1f / at.width, 1f / at.height);
         }
-        GLES20.glUniform2f(uClockZ, split, clock ? 0.95f : 0f);
+        GLES20.glUniform2f(uClockZ, prefs.behind ? split : 1.04f, clock ? 0.95f : 0f);
         GLES20.glDrawArrays(GLES20.GL_TRIANGLE_STRIP, 0, 4);
     }
 
@@ -418,29 +430,33 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
         String time = f.format(now);
         String date = new java.text.SimpleDateFormat(
                 DateFormat.getBestDateTimePattern(Locale.getDefault(), "EEEEdMMMM"), Locale.getDefault()).format(now);
-        String text = time + "\n" + date;
+        String text = time + "\n" + date + "\n" + prefs.font;
         if (text.equals(clockText)) return;
         clockText = text;
-        Bitmap b = Bitmap.createBitmap(1024, 512, Bitmap.Config.ARGB_8888);
+        Bitmap b = Bitmap.createBitmap(1536, 768, Bitmap.Config.ARGB_8888);
         Canvas c = new Canvas(b);
-        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+        c.scale(1.5f, 1.5f); // laid out on a 1024 x 512 grid
+        Paint p = new Paint(Paint.ANTI_ALIAS_FLAG | Paint.SUBPIXEL_TEXT_FLAG);
         p.setColor(0xFFFFFFFF);
         p.setTextAlign(Paint.Align.CENTER);
         p.setTypeface(Typeface.create("sans-serif", Typeface.NORMAL));
         p.setTextSize(50f);
-        fit(p, date, 960f);
+        float wide = p.measureText(date);
+        if (wide > 960f) p.setTextSize(50f * 960f / wide);
         c.drawText(date, 512f, 62f, p);
-        p.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
-        p.setTextSize(390f);
-        p.setLetterSpacing(-0.03f);
-        fit(p, time, 1000f);
-        c.drawText(time, 512f, 410f, p);
-        upload(3, b);
-    }
 
-    private static void fit(Paint p, String s, float max) {
-        float w = p.measureText(s);
-        if (w > max) p.setTextSize(p.getTextSize() * max / w);
+        // Fonts differ a lot in width and height, so fit the digits to the same box. Measuring
+        // eights instead of the real time stops the size from jumping every minute.
+        p.setTypeface(ClockFonts.load(context, prefs.font));
+        p.setTextSize(300f);
+        String widest = time.replaceAll("\\p{Nd}", "8");
+        Rect r = new Rect();
+        p.getTextBounds(widest, 0, widest.length(), r);
+        float w = Math.max(r.width(), p.measureText(widest));
+        p.setTextSize(300f * Math.min(980f / Math.max(1f, w), 330f / Math.max(1, r.height())));
+        p.getTextBounds(widest, 0, widest.length(), r);
+        c.drawText(time, 512f, 98f - r.top, p);
+        upload(3, b);
     }
 
     private void loadScene() {
