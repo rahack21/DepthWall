@@ -101,7 +101,9 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             height = h;
             hintFrameRate();
             clockText = null;
+            debug("Surface " + w + "x" + h);
             draw();
+            debug("First draw done");
             wake();
         });
     }
@@ -125,6 +127,7 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             boolean unlocked = v && locked && !keyguard;
             visible = v;
             locked = keyguard;
+            debug("Visible " + v + ", locked " + keyguard);
             updateSensor();
             if (!v) {
                 stop();
@@ -212,6 +215,11 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
             dropContext();
         });
         thread.quitSafely();
+    }
+
+    /** Off unless switched on with: adb shell setprop log.tag.DepthWall DEBUG */
+    private void debug(String s) {
+        if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, Integer.toHexString(hashCode()) + " " + s);
     }
 
     private void runAndWait(Runnable r) {
@@ -363,8 +371,7 @@ final class SceneRenderer implements Choreographer.FrameCallback, SensorEventLis
         draw();
         frames++;
         if (still) {
-            // adb shell setprop log.tag.DepthWall DEBUG
-            if (Log.isLoggable(TAG, Log.DEBUG)) Log.d(TAG, "Idle after " + frames + " frames");
+            debug("Idle after " + frames + " frames");
             frames = 0;
             looping = false;
         }

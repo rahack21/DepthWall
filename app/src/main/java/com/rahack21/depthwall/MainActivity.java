@@ -396,7 +396,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
             boolean on = color == current;
             found |= on;
             TextView dot = new TextView(this);
-            dot.setBackground(swatch(color, on));
+            dot.setBackground(on ? ringed(color) : swatch(color, false));
             dot.setContentDescription(names[i]);
             dot.setSelected(on);
             dot.setFocusable(true);
@@ -417,6 +417,18 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
     private void setColor(LinearLayout row, String key, int color) {
         changed(store.edit().putInt(key, color));
         fillColors(row, key);
+    }
+
+    /** A gap between ring and colour, so the choice shows on every colour. */
+    private android.graphics.drawable.Drawable ringed(int color) {
+        GradientDrawable ring = new GradientDrawable();
+        ring.setCornerRadius(dp(24));
+        ring.setStroke(dp(3), TEXT);
+        android.graphics.drawable.LayerDrawable d = new android.graphics.drawable.LayerDrawable(
+                new android.graphics.drawable.Drawable[]{ring, swatch(color, false)});
+        int gap = dp(7);
+        d.setLayerInset(1, gap, gap, gap, gap);
+        return d;
     }
 
     private GradientDrawable swatch(int color, boolean on) {
