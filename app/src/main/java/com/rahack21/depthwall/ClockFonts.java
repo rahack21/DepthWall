@@ -46,12 +46,17 @@ final class ClockFonts {
         if (id.startsWith(ASSET)) {
             return id.substring(ASSET.length()).replaceAll("(?<=[a-z])(?=[A-Z0-9])", " ");
         }
+        if (id.equals(Prefs.SAME_FONT)) return c.getString(R.string.same);
         if (isOwn(id)) return id.substring(FILE.length()).replaceFirst("\\.[^.]*$", "");
         return c.getString(R.string.font_system);
     }
 
     /** Never fails: a missing or broken font gives the phone's own. */
     static Typeface load(Context c, String id) {
+        return load(c, id, "sans-serif-medium");
+    }
+
+    static Typeface load(Context c, String id, String fallback) {
         Typeface t = null;
         try {
             if (id.startsWith(ASSET)) {
@@ -63,7 +68,7 @@ final class ClockFonts {
         } catch (RuntimeException e) {
             Log.w("DepthWall", "Cannot load font " + id, e);
         }
-        return t != null ? t : Typeface.create("sans-serif-medium", Typeface.NORMAL);
+        return t != null ? t : Typeface.create(fallback, Typeface.NORMAL);
     }
 
     /** Copies a font file into the app. Throws if it is not a font Android can use. */

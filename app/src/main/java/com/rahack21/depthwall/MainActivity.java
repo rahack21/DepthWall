@@ -46,12 +46,15 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
     private static final int PICK = 1, PICK_FONT = 2;
     private static final int PANEL = 0xF0121019, TEXT = 0xFFF4EFEA, MUTED = 0xFFB0A8B4, LINE = 0xFF383342,
             ACCENT = 0xFFFFAF6E, ON_ACCENT = 0xFF2A1405;
+    /** Same order as the names in R.array.colors. */
+    private static final int[] COLORS = {0xFFFFFFFF, 0xFFFFE8C2, 0xFFFFD54A, 0xFFFF9F45, 0xFFFF6B5E, 0xFFFF9AC8,
+            0xFFBBA5FF, 0xFF86CBFF, 0xFF8FEBBE, 0xFF111118};
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
 
     private SceneRenderer renderer;
     private SharedPreferences store;
     private Prefs prefs;
-    private LinearLayout panel, busy, clockGroup, fontRow;
+    private LinearLayout panel, busy, clockGroup, fontRow, dateFontRow;
     private TextView apply, busyText;
     private boolean working;
 
@@ -293,13 +296,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         clockGroup = new LinearLayout(this);
         clockGroup.setOrientation(LinearLayout.VERTICAL);
         clockGroup.addView(text(getString(R.string.clock_hint), 13, MUTED), wide(2));
-        clockGroup.addView(text(getString(R.string.font), 15, TEXT), wide(12));
-        HorizontalScrollView fonts = new HorizontalScrollView(this);
-        fonts.setHorizontalScrollBarEnabled(false);
-        fontRow = new LinearLayout(this);
-        fontRow.setBaselineAligned(false);
-        fonts.addView(fontRow);
-        clockGroup.addView(fonts, wide(8));
+        fontRow = chipRow(R.string.font);
+        fillColors(chipRow(R.string.color), Prefs.COLOR);
+        dateFontRow = chipRow(R.string.date_font);
+        fillColors(chipRow(R.string.date_color), Prefs.DATE_COLOR);
         fillFonts();
         slider(clockGroup, R.string.clock_size, Prefs.CLOCK_SIZE, ClockLayout.MAX_SIZE, prefs.clockSize);
         ((SeekBar) clockGroup.findViewWithTag(Prefs.CLOCK_SIZE)).setMin(ClockLayout.MIN_SIZE);
@@ -310,31 +310,58 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         list.addView(clockGroup, wide(0));
     }
 
-    /** One sample per font, each drawn in that font, with "add" first. */
+    private LinearLayout chipRow(int title) {
+        clockGroup.addView(text(getString(title), 15, TEXT), wide(12));
+        HorizontalScrollView scroll = new HorizontalScrollView(this);
+        scroll.setHorizontalScrollBarEnabled(false);
+        LinearLayout row = new LinearLayout(this);
+        row.setBaselineAligned(false);
+        scroll.addView(row);
+        clockGroup.addView(scroll, wide(8));
+        return row;
+    }
+
     private void fillFonts() {
-        String current = Prefs.read(this).font;
-        fontRow.removeAllViews();
-        TextView add = button(getString(R.string.font_add), false);
-        add.setOnClickListener(v -> pickFont());
-        fontChip(add);
-        for (String id : ClockFonts.all(this)) {
+        Prefs p = Prefs.read(this);
+        fillFonts(fontRow, Prefs.FONT, p.font, "12:45");
+        fillFonts(dateFontRow, Prefs.DATE_FONT, p.dateFont, "24 Dec");
+    }
+
+    /** One sample per font, each drawn in that font, after "add" or "same as time". */
+    private void fillFonts(LinearLayout row, String key, String current, String sample) {
+        row.removeAllViews();
+        java.util.List<String> ids = ClockFonts.all(this);
+        if (key.equals(Prefs.DATE_FONT)) {
+            ids.add(0, Prefs.SAME_FONT);
+        } else {
+            TextView add = button(getString(R.string.font_add), false);
+            add.setOnClickListener(v -> pickFont());
+            fontChip(row, add);
+        }
+        for (String id : ids) {
             String name = ClockFonts.name(this, id);
-            TextView b = button("12:45\n" + name, id.equals(current));
-            android.text.SpannableString s = new android.text.SpannableString("12:45\n" + name);
-            s.setSpan(new android.text.style.AbsoluteSizeSpan(22, true), 0, 5, 0);
-            s.setSpan(new android.text.style.TypefaceSpan("sans-serif"), 5, s.length(), 0);
-            s.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), 5, s.length(), 0);
-            b.setTypeface(ClockFonts.load(this, id));
-            b.setText(s);
-            b.setMaxLines(2);
-            b.setEllipsize(android.text.TextUtils.TruncateAt.END);
-            b.setMaxWidth(dp(150));
+            boolean same = id.equals(Prefs.SAME_FONT);
+            TextView b = button(name, id.equals(current));
+            if (!same) {
+                android.text.SpannableString t = new android.text.SpannableString(sample + "\n" + name);
+                int n = sample.length();
+                t.setSpan(new android.text.style.AbsoluteSizeSpan(22, true), 0, n, 0);
+                t.setSpan(new android.text.style.TypefaceSpan("sans-serif"), n, t.length(), 0);
+                t.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), n, t.length(), 0);
+                b.setTypeface(ClockFonts.load(this, id));
+                b.setText(t);
+                b.setMaxLines(2);
+                b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+                b.setMaxWidth(dp(190));
+            }
             b.setContentDescription(name);
+            b.setTag(id);
             b.setSelected(id.equals(current));
             b.setOnClickListener(v -> {
-                changed(store.edit().putString(Prefs.FONT, id));
-                for (int i = 1; i < fontRow.getChildCount(); i++) {
-                    View o = fontRow.getChildAt(i);
+                changed(store.edit().putString(key, id));
+                for (int i = 0; i < row.getChildCount(); i++) {
+                    View o = row.getChildAt(i);
+                    if (o.getTag() == null) continue; // the "add" button
                     o.setSelected(o == v);
                     style((TextView) o, o == v);
                 }
@@ -345,22 +372,150 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
                     return true;
                 });
             }
-            fontChip(b);
+            fontChip(row, b);
         }
     }
 
-    private void fontChip(TextView t) {
+    /** Ready-made colours, then one of the user's own. The date can also follow the time. */
+    private void fillColors(LinearLayout row, String key) {
+        row.removeAllViews();
+        boolean date = key.equals(Prefs.DATE_COLOR);
+        Prefs p = Prefs.read(this);
+        int current = date ? p.dateColor : p.color;
+        boolean found = false;
+        if (date) {
+            found = current == Prefs.SAME_COLOR;
+            TextView same = button(getString(R.string.same), found);
+            same.setSelected(found);
+            same.setOnClickListener(v -> setColor(row, key, Prefs.SAME_COLOR));
+            colorChip(row, same, -2);
+        }
+        String[] names = getResources().getStringArray(R.array.colors);
+        for (int i = 0; i < COLORS.length; i++) {
+            int color = COLORS[i];
+            boolean on = color == current;
+            found |= on;
+            TextView dot = new TextView(this);
+            dot.setBackground(swatch(color, on));
+            dot.setContentDescription(names[i]);
+            dot.setSelected(on);
+            dot.setFocusable(true);
+            dot.setOnClickListener(v -> setColor(row, key, color));
+            colorChip(row, dot, dp(48));
+        }
+        boolean custom = !found;
+        TextView own = button(getString(R.string.custom), false);
+        own.setSelected(custom);
+        if (custom) {
+            own.setBackground(swatch(current, true));
+            own.setTextColor(Color.luminance(current) > 0.35f ? 0xFF16121C : 0xFFFFFFFF);
+        }
+        own.setOnClickListener(v -> askColor(row, key, current == Prefs.SAME_COLOR ? Prefs.read(this).color : current));
+        colorChip(row, own, -2);
+    }
+
+    private void setColor(LinearLayout row, String key, int color) {
+        changed(store.edit().putInt(key, color));
+        fillColors(row, key);
+    }
+
+    private GradientDrawable swatch(int color, boolean on) {
+        GradientDrawable d = new GradientDrawable();
+        d.setCornerRadius(dp(24));
+        d.setColor(color);
+        d.setStroke(dp(on ? 4 : 1), on ? ACCENT : 0xFF8A8296);
+        return d;
+    }
+
+    private void colorChip(LinearLayout row, TextView t, int width) {
+        if (width < 0) t.setPadding(dp(18), 0, dp(18), 0);
+        t.setMinHeight(0);
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(width, dp(48));
+        p.setMarginEnd(dp(8));
+        row.addView(t, p);
+    }
+
+    /** Hue, saturation and brightness bars with a live sample. */
+    private void askColor(LinearLayout row, String key, int start) {
+        float[] hsv = new float[3];
+        Color.colorToHSV(start, hsv);
+        LinearLayout box = new LinearLayout(this);
+        box.setOrientation(LinearLayout.VERTICAL);
+        box.setPadding(dp(22), dp(20), dp(22), 0);
+        TextView sample = text("12:45", 40, start);
+        sample.setTypeface(ClockFonts.load(this, Prefs.read(this).font));
+        sample.setGravity(Gravity.CENTER);
+        box.addView(sample, wide(0));
+        SeekBar[] bars = new SeekBar[3];
+        int[] labels = {R.string.hue, R.string.saturation, R.string.brightness}, max = {359, 100, 100};
+        Runnable paint = () -> {
+            int[] rainbow = new int[7];
+            for (int i = 0; i < 7; i++) rainbow[i] = Color.HSVToColor(new float[]{i * 60f % 360f, 1f, 1f});
+            strip(bars[0], rainbow);
+            strip(bars[1], Color.HSVToColor(new float[]{hsv[0], 0f, hsv[2]}), Color.HSVToColor(new float[]{hsv[0], 1f, hsv[2]}));
+            strip(bars[2], 0xFF000000, Color.HSVToColor(new float[]{hsv[0], hsv[1], 1f}));
+            int c = Color.HSVToColor(hsv);
+            sample.setTextColor(c);
+            // Keep dark choices readable against the dark dialog.
+            sample.setBackgroundColor(Color.luminance(c) < 0.12f ? 0xFFD8D2DE : 0);
+        };
+        for (int i = 0; i < 3; i++) {
+            int at = i;
+            box.addView(text(getString(labels[i]), 14, TEXT), wide(12));
+            SeekBar s = bars[i] = new SeekBar(this);
+            s.setMax(max[i]);
+            s.setProgress(Math.round(i == 0 ? Math.min(359f, hsv[0]) : hsv[i] * 100f));
+            s.setContentDescription(getString(labels[i]));
+            s.setProgressTintList(ColorStateList.valueOf(0));
+            s.setProgressBackgroundTintList(ColorStateList.valueOf(0));
+            s.setThumbTintList(ColorStateList.valueOf(0xFFFFFFFF));
+            s.setSplitTrack(false);
+            s.setPadding(dp(16), 0, dp(16), 0);
+            s.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener() {
+                @Override
+                public void onProgressChanged(SeekBar b, int v, boolean user) {
+                    hsv[at] = at == 0 ? v : v / 100f;
+                    paint.run();
+                }
+
+                @Override
+                public void onStartTrackingTouch(SeekBar b) {}
+
+                @Override
+                public void onStopTrackingTouch(SeekBar b) {}
+            });
+            box.addView(s, new LinearLayout.LayoutParams(-1, dp(44)));
+        }
+        paint.run();
+        ScrollView scroll = new ScrollView(this);
+        scroll.addView(box);
+        new AlertDialog.Builder(this)
+                .setView(scroll)
+                .setPositiveButton(R.string.use_color, (d, w) -> setColor(row, key, Color.HSVToColor(hsv)))
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void strip(SeekBar s, int... colors) {
+        GradientDrawable g = new GradientDrawable(GradientDrawable.Orientation.LEFT_RIGHT, colors);
+        g.setCornerRadius(dp(8));
+        s.setBackground(new android.graphics.drawable.InsetDrawable(g, dp(16), dp(15), dp(16), dp(15)));
+    }
+
+    private void fontChip(LinearLayout row, TextView t) {
         t.setPadding(dp(16), dp(8), dp(16), dp(8));
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(68));
         p.setMarginEnd(dp(8));
-        fontRow.addView(t, p);
+        row.addView(t, p);
     }
 
     private void askRemove(String id, String name) {
         new AlertDialog.Builder(this)
                 .setMessage(getString(R.string.font_remove, name))
                 .setPositiveButton(R.string.remove, (d, w) -> {
-                    if (id.equals(Prefs.read(this).font)) changed(store.edit().putString(Prefs.FONT, ClockFonts.SYSTEM));
+                    Prefs p = Prefs.read(this);
+                    if (id.equals(p.font)) changed(store.edit().putString(Prefs.FONT, ClockFonts.SYSTEM));
+                    if (id.equals(p.dateFont)) changed(store.edit().putString(Prefs.DATE_FONT, Prefs.SAME_FONT));
                     ClockFonts.remove(this, id);
                     fillFonts();
                 })

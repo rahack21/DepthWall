@@ -4,7 +4,7 @@ Kisi bhi normal photo ko 3D wallpaper banata hai. Phone jhukane par paas ki chee
 
 - **AI depth, phone par hi:** Depth Anything V2 Small photo ki depth nikalta hai. App ke paas internet permission nahi hai.
 - **Asli 3D:** GPU shader har pixel ke liye depth trace karta hai, aur object ke peeche ki chhupi jagah bhar deta hai.
-- **Clock:** optional, sirf home screen par. Subject ke peeche ya aage, 8 fonts ya apni `.ttf`/`.otf` file, position aur size preview me drag aur pinch se.
+- **Clock:** optional, sirf home screen par. Subject ke peeche ya aage, time aur date ke alag font (8 ya apni `.ttf`/`.otf` file) aur colour, position aur size preview me drag aur pinch se.
 - **Smooth:** 30, 60 ya 120 fps ki limit, unlock animation aur home screen swipe.
 - **Battery:** phone sthir ho to frame banna band. Screen band ho ya koi app khuli ho to sensor bhi band.
 
