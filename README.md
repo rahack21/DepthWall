@@ -14,11 +14,7 @@ Android 9 ya naya chahiye.
 
 `main` par push karte hi GitHub Actions APK banata hai: **Actions → Build APK → sabse naya run → DepthWall-apk** (zip ke andar APK).
 
-Seedha APK link ke liye version tag push karein; APK **Releases** me aa jayegi:
-
-```
-git tag v1.1 && git push origin v1.1
-```
+Seedha APK link ke liye GitHub par **Releases → Draft a new release** kholein, naya tag (jaise `v1.0`) likhein aur **Publish release** dabayein. Kuch minute me `DepthWall.apk` usi release me lag jayegi.
 
 Computer par: `./gradlew assembleRelease` (JDK 17 aur Android SDK 35).
 
