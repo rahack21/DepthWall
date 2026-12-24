@@ -1,6 +1,7 @@
 package com.rahack21.depthwall;
 
 import android.app.Activity;
+import android.app.AlertDialog;
 import android.app.WallpaperInfo;
 import android.app.WallpaperManager;
 import android.content.ActivityNotFoundException;
@@ -20,6 +21,7 @@ import android.provider.MediaStore;
 import android.util.Log;
 import android.view.Gravity;
 import android.view.MotionEvent;
+import android.view.ScaleGestureDetector;
 import android.view.SurfaceHolder;
 import android.view.SurfaceView;
 import android.view.View;
@@ -27,6 +29,7 @@ import android.view.ViewConfiguration;
 import android.view.ViewGroup;
 import android.view.WindowInsets;
 import android.widget.FrameLayout;
+import android.widget.HorizontalScrollView;
 import android.widget.LinearLayout;
 import android.widget.ProgressBar;
 import android.widget.ScrollView;
@@ -40,7 +43,7 @@ import java.util.concurrent.Executors;
 
 /** Full-screen live preview with the controls in a panel at the bottom. */
 public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
-    private static final int PICK = 1;
+    private static final int PICK = 1, PICK_FONT = 2;
     private static final int PANEL = 0xF0121019, TEXT = 0xFFF4EFEA, MUTED = 0xFFB0A8B4, LINE = 0xFF383342,
             ACCENT = 0xFFFFAF6E, ON_ACCENT = 0xFF2A1405;
     private static final ExecutorService WORK = Executors.newSingleThreadExecutor();
@@ -48,7 +51,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
     private SceneRenderer renderer;
     private SharedPreferences store;
     private Prefs prefs;
-    private LinearLayout panel, busy;
+    private LinearLayout panel, busy, clockGroup, fontRow;
     private TextView apply, busyText;
     private boolean working;
 
@@ -154,25 +157,74 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
     private void setUpTouch(View v) {
         int slop = ViewConfiguration.get(this).getScaledTouchSlop();
         float[] start = new float[2];
-        boolean[] moved = new boolean[1];
+        // moved: not a tap. onClock: this gesture changes the clock, not the 3D view.
+        boolean[] moved = new boolean[1], onClock = new boolean[1];
+        Prefs[] at = new Prefs[1]; // settings when the finger went down
+        int[] now = new int[3]; // clock x, y, size
+        float[] pinch = new float[1];
+        ScaleGestureDetector scale = new ScaleGestureDetector(this,
+                new ScaleGestureDetector.SimpleOnScaleGestureListener() {
+                    @Override
+                    public boolean onScaleBegin(ScaleGestureDetector d) {
+                        if (at[0] == null || !at[0].clock) return false;
+                        moved[0] = onClock[0] = true;
+                        pinch[0] = now[2];
+                        renderer.setDrag(0f, 0f);
+                        return true;
+                    }
+
+                    @Override
+                    public boolean onScale(ScaleGestureDetector d) {
+                        pinch[0] *= d.getScaleFactor();
+                        now[2] = ClockLayout.size(pinch[0]);
+                        renderer.setClock(now[0], now[1], now[2]);
+                        return true;
+                    }
+                });
         v.setOnClickListener(x -> togglePanel());
         v.setOnTouchListener((view, e) -> {
+            float w = view.getWidth(), h = view.getHeight();
+            if (e.getActionMasked() == MotionEvent.ACTION_DOWN) {
+                Prefs p = at[0] = Prefs.read(this);
+                now[0] = p.clockX;
+                now[1] = p.clockY;
+                now[2] = p.clockSize;
+                start[0] = e.getX();
+                start[1] = e.getY();
+                moved[0] = false;
+                onClock[0] = p.clock && new ClockLayout(p.clockX, p.clockY, p.clockSize, w / h)
+                        .contains(e.getX() / w, e.getY() / h);
+            }
+            scale.onTouchEvent(e);
             switch (e.getActionMasked()) {
-                case MotionEvent.ACTION_DOWN:
-                    start[0] = e.getX();
-                    start[1] = e.getY();
-                    moved[0] = false;
+                case MotionEvent.ACTION_POINTER_DOWN:
+                    moved[0] = true; // a two finger gesture is never a tap
                     return true;
                 case MotionEvent.ACTION_MOVE:
+                    if (e.getPointerCount() > 1) return true;
                     float dx = e.getX() - start[0], dy = e.getY() - start[1];
-                    if (Math.hypot(dx, dy) > slop) moved[0] = true;
-                    if (moved[0]) renderer.setDrag(-2.4f * dx / view.getWidth(), -2.4f * dy / view.getWidth());
+                    if (!moved[0] && Math.hypot(dx, dy) > slop) moved[0] = true;
+                    if (!moved[0] || at[0] == null) return true;
+                    if (!onClock[0]) {
+                        renderer.setDrag(-2.4f * dx / w, -2.4f * dy / w);
+                    } else if (now[2] == at[0].clockSize) { // the finger left after a pinch does not drag
+                        ClockLayout box = new ClockLayout(at[0].clockX, at[0].clockY, now[2], w / h);
+                        now[0] = box.movedX(at[0].clockX, dx / w);
+                        now[1] = box.movedY(at[0].clockY, dy / h);
+                        renderer.setClock(now[0], now[1], now[2]);
+                    }
                     return true;
                 case MotionEvent.ACTION_UP:
-                    if (!moved[0]) view.performClick();
-                    // fall through
                 case MotionEvent.ACTION_CANCEL:
                     renderer.setDrag(0f, 0f);
+                    if (moved[0] && onClock[0]) {
+                        changed(store.edit().putInt(Prefs.CLOCK_X, now[0]).putInt(Prefs.CLOCK_Y, now[1])
+                                .putInt(Prefs.CLOCK_SIZE, now[2]));
+                        showValue(Prefs.CLOCK_X, now[0]);
+                        showValue(Prefs.CLOCK_Y, now[1]);
+                        showValue(Prefs.CLOCK_SIZE, now[2]);
+                    }
+                    if (!moved[0] && e.getActionMasked() == MotionEvent.ACTION_UP) view.performClick();
                     return true;
                 default:
                     return true;
@@ -207,6 +259,7 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         slider(list, R.string.smooth, Prefs.SMOOTH, 100, prefs.smooth);
         slider(list, R.string.position, Prefs.PAN, 1000, prefs.pan);
         toggle(list, R.string.clock, R.string.clock_note, Prefs.CLOCK, prefs.clock);
+        buildClock(list);
         toggle(list, R.string.swipe, R.string.swipe_note, Prefs.SWIPE, prefs.swipe);
         toggle(list, R.string.saver, R.string.saver_note, Prefs.SAVER, prefs.saver);
         toggle(list, R.string.sway, R.string.sway_note, Prefs.SWAY, prefs.sway);
@@ -234,6 +287,118 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         row.addView(apply, p);
         panel.addView(row, wide(12));
         root.addView(panel, new FrameLayout.LayoutParams(-1, -2, Gravity.BOTTOM));
+    }
+
+    private void buildClock(LinearLayout list) {
+        clockGroup = new LinearLayout(this);
+        clockGroup.setOrientation(LinearLayout.VERTICAL);
+        clockGroup.addView(text(getString(R.string.clock_hint), 13, MUTED), wide(2));
+        clockGroup.addView(text(getString(R.string.font), 15, TEXT), wide(12));
+        HorizontalScrollView fonts = new HorizontalScrollView(this);
+        fonts.setHorizontalScrollBarEnabled(false);
+        fontRow = new LinearLayout(this);
+        fontRow.setBaselineAligned(false);
+        fonts.addView(fontRow);
+        clockGroup.addView(fonts, wide(8));
+        fillFonts();
+        slider(clockGroup, R.string.clock_size, Prefs.CLOCK_SIZE, ClockLayout.MAX_SIZE, prefs.clockSize);
+        ((SeekBar) clockGroup.findViewWithTag(Prefs.CLOCK_SIZE)).setMin(ClockLayout.MIN_SIZE);
+        slider(clockGroup, R.string.clock_x, Prefs.CLOCK_X, 1000, prefs.clockX);
+        slider(clockGroup, R.string.clock_y, Prefs.CLOCK_Y, 1000, prefs.clockY);
+        toggle(clockGroup, R.string.behind, R.string.behind_note, Prefs.BEHIND, prefs.behind);
+        clockGroup.setVisibility(prefs.clock ? View.VISIBLE : View.GONE);
+        list.addView(clockGroup, wide(0));
+    }
+
+    /** One sample per font, each drawn in that font, with "add" first. */
+    private void fillFonts() {
+        String current = Prefs.read(this).font;
+        fontRow.removeAllViews();
+        TextView add = button(getString(R.string.font_add), false);
+        add.setOnClickListener(v -> pickFont());
+        fontChip(add);
+        for (String id : ClockFonts.all(this)) {
+            String name = ClockFonts.name(this, id);
+            TextView b = button("12:45\n" + name, id.equals(current));
+            android.text.SpannableString s = new android.text.SpannableString("12:45\n" + name);
+            s.setSpan(new android.text.style.AbsoluteSizeSpan(22, true), 0, 5, 0);
+            s.setSpan(new android.text.style.TypefaceSpan("sans-serif"), 5, s.length(), 0);
+            s.setSpan(new android.text.style.AbsoluteSizeSpan(12, true), 5, s.length(), 0);
+            b.setTypeface(ClockFonts.load(this, id));
+            b.setText(s);
+            b.setMaxLines(2);
+            b.setEllipsize(android.text.TextUtils.TruncateAt.END);
+            b.setMaxWidth(dp(150));
+            b.setContentDescription(name);
+            b.setSelected(id.equals(current));
+            b.setOnClickListener(v -> {
+                changed(store.edit().putString(Prefs.FONT, id));
+                for (int i = 1; i < fontRow.getChildCount(); i++) {
+                    View o = fontRow.getChildAt(i);
+                    o.setSelected(o == v);
+                    style((TextView) o, o == v);
+                }
+            });
+            if (ClockFonts.isOwn(id)) {
+                b.setOnLongClickListener(v -> {
+                    askRemove(id, name);
+                    return true;
+                });
+            }
+            fontChip(b);
+        }
+    }
+
+    private void fontChip(TextView t) {
+        t.setPadding(dp(16), dp(8), dp(16), dp(8));
+        LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, dp(68));
+        p.setMarginEnd(dp(8));
+        fontRow.addView(t, p);
+    }
+
+    private void askRemove(String id, String name) {
+        new AlertDialog.Builder(this)
+                .setMessage(getString(R.string.font_remove, name))
+                .setPositiveButton(R.string.remove, (d, w) -> {
+                    if (id.equals(Prefs.read(this).font)) changed(store.edit().putString(Prefs.FONT, ClockFonts.SYSTEM));
+                    ClockFonts.remove(this, id);
+                    fillFonts();
+                })
+                .setNegativeButton(android.R.string.cancel, null)
+                .show();
+    }
+
+    private void pickFont() {
+        // Many file apps do not know font types, so allow every file and check it afterwards.
+        Intent i = new Intent(Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType("*/*");
+        try {
+            startActivityForResult(i, PICK_FONT);
+        } catch (ActivityNotFoundException e) {
+            say(R.string.no_files);
+        }
+    }
+
+    private void addFont(Uri uri) {
+        android.content.Context app = getApplicationContext();
+        WORK.execute(() -> {
+            String id = null;
+            try {
+                id = ClockFonts.add(app, uri);
+                Prefs.store(app).edit().putString(Prefs.FONT, id).commit();
+            } catch (java.io.IOException | RuntimeException e) {
+                Log.w("DepthWall", "Cannot add font", e);
+            }
+            boolean ok = id != null;
+            runOnUiThread(() -> {
+                if (isDestroyed()) return;
+                if (ok) {
+                    renderer.settingsChanged();
+                    fillFonts();
+                } else {
+                    say(R.string.font_bad);
+                }
+            });
+        });
     }
 
     private void buildBusy(FrameLayout root) {
@@ -299,7 +464,10 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         int[][] states = {{android.R.attr.state_checked}, {}};
         s.setThumbTintList(new ColorStateList(states, new int[]{ACCENT, 0xFFD0C9D6}));
         s.setTrackTintList(new ColorStateList(states, new int[]{ACCENT, 0xFF8A8296}));
-        s.setOnCheckedChangeListener((b, v) -> changed(store.edit().putBoolean(key, v)));
+        s.setOnCheckedChangeListener((b, v) -> {
+            changed(store.edit().putBoolean(key, v));
+            if (key.equals(Prefs.CLOCK)) clockGroup.setVisibility(v ? View.VISIBLE : View.GONE);
+        });
         row.setOnClickListener(v -> s.toggle());
         LinearLayout.LayoutParams p = new LinearLayout.LayoutParams(-2, -2);
         p.setMarginStart(dp(12));
@@ -393,6 +561,9 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
         if (request == PICK && result == RESULT_OK && data != null && data.getData() != null) {
             prepare(data.getData());
         }
+        if (request == PICK_FONT && result == RESULT_OK && data != null && data.getData() != null) {
+            addFont(data.getData());
+        }
     }
 
     /** Builds a scene from a picture, or the bundled one when uri is null. */
@@ -433,8 +604,12 @@ public class MainActivity extends Activity implements SurfaceHolder.Callback2 {
     /** Shows the reset picture position after a new photo. */
     private void showPosition() {
         prefs = Prefs.read(this);
-        SeekBar s = panel.findViewWithTag(Prefs.PAN);
-        if (s != null) s.setProgress(prefs.pan);
+        showValue(Prefs.PAN, prefs.pan);
+    }
+
+    private void showValue(String key, int value) {
+        SeekBar s = panel.findViewWithTag(key);
+        if (s != null) s.setProgress(value);
     }
 
     private boolean isActive() {

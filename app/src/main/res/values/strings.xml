@@ -8,7 +8,6 @@
     <string name="response">Tilt response</string>
     <string name="smooth">Smoothness</string>
     <string name="position">Photo position (wide photos)</string>
-    <string name="clock">Clock behind subject</string>
     <string name="clock_note">Shown on the home screen only</string>
     <string name="swipe">Move on home screen swipe</string>
     <string name="swipe_note">Needs a launcher that reports pages</string>
@@ -28,4 +27,18 @@
     <string name="failed">This photo could not be converted. Try another one.</string>
     <string name="no_picker">No app found to choose photos.</string>
     <string name="unsupported">This phone does not support live wallpapers.</string>
+    <string name="clock">Clock on wallpaper</string>
+    <string name="clock_hint">Drag the clock in the picture to move it, pinch to resize it.</string>
+    <string name="font">Clock font</string>
+    <string name="font_add">+ Add font</string>
+    <string name="font_system">Default</string>
+    <string name="font_remove">Remove the font %1$s?</string>
+    <string name="remove">Remove</string>
+    <string name="font_bad">This file is not a font. Choose a .ttf or .otf file.</string>
+    <string name="no_files">No app found to choose files.</string>
+    <string name="clock_size">Clock size</string>
+    <string name="clock_x">Left or right</string>
+    <string name="clock_y">Up or down</string>
+    <string name="behind">Behind the subject</string>
+    <string name="behind_note">Turn off if the subject hides the clock</string>
 </resources>

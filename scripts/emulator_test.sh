@@ -17,7 +17,7 @@ tap() { # taps the first element whose text matches
 import re, sys
 import xml.etree.ElementTree as E
 for n in E.parse('shots/ui.xml').iter('node'):
-    if re.fullmatch(sys.argv[1], n.get('text') or n.get('content-desc') or '', re.I):
+    if any(re.fullmatch(sys.argv[1], n.get(k) or '', re.I) for k in ('text', 'content-desc')):
         a, b, c, d = map(int, re.findall(r'\d+', n.get('bounds')))
         print((a + c) // 2, (b + d) // 2)
         break
@@ -34,6 +34,14 @@ adb shell am start -W -n $P/.MainActivity
 sleep 12; shot 1-app
 adb shell input swipe 300 500 800 700 1500 & sleep 1.1; shot 2-drag; wait
 sleep 2
+# Turn the clock on, pick a font, then drag the clock itself.
+panel_up() { adb shell input swipe 540 1700 540 "$1" 900; sleep 1.5; }
+panel_up 1380; tap 'Clock on wallpaper'; sleep 2; shot 2a-clock
+panel_up 1380; tap 'Righteous'; sleep 2; shot 2b-font
+adb shell input swipe 540 480 540 950 900; sleep 2; shot 2c-moved
+panel_up 1250; panel_up 1500; shot 2d-sliders
+adb shell input swipe 540 850 540 900 100 # a short drag must keep the size
+adb shell run-as $P cat shared_prefs/depthwall.xml | tee shots/prefs.xml
 tap 'Set as wallpaper'; sleep 6; shot 3-system-preview
 tap 'Set wallpaper'; sleep 3; shot 4-choice
 tap 'Home screen|Home and lock screens|Set on home screen'; sleep 4
@@ -46,6 +54,8 @@ sleep 12
 adb logcat -d > shots/logcat.txt
 grep DepthWall shots/logcat.txt | tail -40
 grep -q "FATAL EXCEPTION" shots/logcat.txt && { echo "App crashed"; exit 1; }
-grep -q "OK (1 test)" shots/test.txt || { echo "Depth test failed"; exit 1; }
+grep -q "^OK (" shots/test.txt || { echo "Device tests failed"; exit 1; }
+grep -q 'clock_font">asset:Righteous' shots/prefs.xml || { echo "Font was not saved"; exit 1; }
+grep -q 'clock_y' shots/prefs.xml || { echo "Clock did not move"; exit 1; }
 grep -qi depthwall shots/wallpaper.txt || { echo "Wallpaper was not set"; exit 1; }
 grep -q "Idle after" shots/logcat.txt || { echo "Renderer never went idle"; exit 1; }

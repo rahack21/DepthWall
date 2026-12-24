@@ -4,7 +4,7 @@ Kisi bhi normal photo ko 3D wallpaper banata hai. Phone jhukane par paas ki chee
 
 - **AI depth, phone par hi:** Depth Anything V2 Small photo ki depth nikalta hai. App ke paas internet permission nahi hai.
 - **Asli 3D:** GPU shader har pixel ke liye depth trace karta hai, aur object ke peeche ki chhupi jagah bhar deta hai.
-- **Clock subject ke peeche:** optional, sirf home screen par.
+- **Clock:** optional, sirf home screen par. Subject ke peeche ya aage, 8 fonts ya apni `.ttf`/`.otf` file, position aur size preview me drag aur pinch se.
 - **Smooth:** 30, 60 ya 120 fps ki limit, unlock animation aur home screen swipe.
 - **Battery:** phone sthir ho to frame banna band. Screen band ho ya koi app khuli ho to sensor bhi band.
 
@@ -29,10 +29,11 @@ Bina setup ke APK `app/test.keystore` se sign hoti hai. Yeh key repo me hai, isl
 | `DepthModel` | photo se depth (ONNX Runtime) |
 | `DepthProcessor` | depth ki safai, edges, chhupa hua background |
 | `assets/scene.frag` | 3D shader |
+| `ClockLayout`, `ClockFonts` | clock ki jagah, size aur fonts |
 | `SceneRenderer` | OpenGL, motion, kab draw karna hai |
 | `DepthWallpaperService` | live wallpaper |
 | `MainActivity` | preview aur settings |
 
 ## Licences
 
-`depth_anything_v2_small_int8.onnx` is Depth Anything V2 Small (Apache 2.0, https://github.com/DepthAnything/Depth-Anything-V2), converted from the ONNX export at https://github.com/fabio-sim/Depth-Anything-ONNX with its MatMul weights changed to 8 bit. ONNX Runtime is MIT licensed. The demo picture is drawn by `scripts/make_demo.py`.
+`depth_anything_v2_small_int8.onnx` is Depth Anything V2 Small (Apache 2.0, https://github.com/DepthAnything/Depth-Anything-V2), converted from the ONNX export at https://github.com/fabio-sim/Depth-Anything-ONNX with its MatMul weights changed to 8 bit. ONNX Runtime is MIT licensed. The clock fonts come from Google Fonts under the SIL Open Font License; the licence texts are in `app/src/main/assets/licences`. The demo picture is drawn by `scripts/make_demo.py`.
